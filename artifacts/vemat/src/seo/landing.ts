@@ -83,6 +83,12 @@ export const countries: Country[] = [
 
 export const officeCountries = countries.filter((x) => x.office);
 
+// Pays où Vemat détient réellement les contrats de distribution des marques distribuées.
+// Les Émirats ("eau") sont un hub de sourcing / Moyen-Orient, pas un territoire de distribution,
+// donc aucune page brand-country ni page pays générique ne doit y revendiquer un statut de distributeur.
+const DISTRIBUTION_COUNTRY_IDS = new Set(["maroc", "nigeria", "mauritanie"]);
+const distributionCountries = officeCountries.filter((x) => DISTRIBUTION_COUNTRY_IDS.has(x.id));
+
 /* ---------------------------------------------------------------- Marques */
 
 type BrandDef = {
@@ -276,7 +282,7 @@ export type LandingPage = {
 };
 
 export const landingPages: LandingPage[] = [];
-for (const country of officeCountries) {
+for (const country of distributionCountries) {
   for (const brand of brandDefs) {
     landingPages.push({ slug: `${brand.slug[country.lang]}-${country.slug}`, lang: country.lang, kind: "brand-country", brand, country });
   }
@@ -286,6 +292,8 @@ for (const brand of brandDefs) {
   landingPages.push({ slug: `${brand.slug.en}-africa`, lang: "en", kind: "brand-region", brand });
 }
 for (const country of countries) {
+  // Pas de page pays pour les Émirats : Vemat n'y distribue aucune des marques du catalogue.
+  if (country.id === "eau") continue;
   landingPages.push({
     slug: `${country.lang === "fr" ? "materiel-levage" : "lifting-equipment"}-${country.slug}`,
     lang: country.lang,
@@ -586,7 +594,7 @@ export function buildContent(page: LandingPage): Content {
         .filter((b) => b !== brand)
         .map((b) => ({ href: `/${brandCountryPage(b, country)!.slug}`, label: `${b.newTitle[lang]} ${p.in}` })),
     });
-    const others: Link[] = officeCountries
+    const others: Link[] = distributionCountries
       .filter((x) => x !== country)
       .map((x) => ({ href: `/${brandCountryPage(brand!, x)!.slug}`, label: `${brand!.newTitle[x.lang]} ${x.in[x.lang]}` }));
     others.push({ href: `/${brandRegionPage(brand!, lang).slug}`, label: `${brand!.newTitle[lang]} ${L("en Afrique", "in Africa")}` });
